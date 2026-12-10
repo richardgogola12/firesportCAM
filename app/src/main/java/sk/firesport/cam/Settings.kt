@@ -190,6 +190,7 @@ object OverlayState {
     @Volatile var cmdClear = "CLEAR"
     @Volatile var cmdReset = "RESET"
     @Volatile var cmdVerdict = "VERDIKT"
+    @Volatile var cmdScreen = "DISPLEJ"
     /** "hide" = po vymazaní overlay skryť, "default" = zobraziť predvolený text. */
     @Volatile var clearMode = "hide"
 
@@ -237,6 +238,7 @@ object OverlayState {
         cmdClear = Prefs.str(p, "cmd_clear", "CLEAR")
         cmdReset = Prefs.str(p, "cmd_reset", "RESET")
         cmdVerdict = Prefs.str(p, "cmd_verdict", "VERDIKT")
+        cmdScreen = Prefs.str(p, "cmd_screen", "DISPLEJ")
         clearMode = p.getString("clear_mode", "hide") ?: "hide"
         teamName = Prefs.str(p, "team_name", "")
         cameraName = Prefs.str(p, "camera_name", "")
@@ -400,7 +402,8 @@ object OverlayState {
         val t = text.trim()
         if (t.startsWith("FSCAM:")) return true
         if (matches(t, cmdStart) || matches(t, cmdStop) || matches(t, cmdMark) || matches(t, cmdClear) || matches(t, cmdReset)) return true
-        for (c in arrayOf(cmdMark, cmdClear, cmdReset, cmdTeam, cmdVerdict)) {
+        if (matches(t, cmdScreen)) return true
+        for (c in arrayOf(cmdMark, cmdClear, cmdReset, cmdTeam, cmdVerdict, cmdScreen)) {
             if (c.isNotEmpty() && t.length > c.length && t[c.length] == ':' && t.startsWith(c, ignoreCase = true)) return true
         }
         return false
@@ -435,6 +438,10 @@ object OverlayState {
                 cmdClear.isNotEmpty() && t.startsWith("$cmdClear:", ignoreCase = true) -> {
                     val n = t.substring(cmdClear.length + 1).trim().toIntOrNull()
                     clear(if (n != null && n in 1..TEXT_OVERLAYS) n - 1 else null); return
+                }
+                matches(t, cmdScreen) -> { listener?.onCommand("screen", ""); return }
+                cmdScreen.isNotEmpty() && t.startsWith("$cmdScreen:", ignoreCase = true) -> {
+                    listener?.onCommand("screen", t.substring(cmdScreen.length + 1).trim()); return
                 }
                 cmdVerdict.isNotEmpty() && t.startsWith("$cmdVerdict:", ignoreCase = true) -> {
                     listener?.onCommand("verdict", t.substring(cmdVerdict.length + 1).trim()); return

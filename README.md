@@ -20,6 +20,10 @@ Výsledok: `app/build/outputs/apk/debug/app-debug.apk`.
 
 Požiadavky: Android 8.0+ (API 26).
 
+## Novinky vo verzii 3.1
+
+- **Zhasnutý displej** – displej nesvieti, aplikácia ďalej nahráva a všetko funguje (UDP, RS232, web, OBS). Tlačidlo 🌙 v kamere, na webe, UDP príkaz `DISPLEJ:OFF/ON`; automaticky po nečinnosti alebo pri štarte nahrávania. Zapnutie 2× ťuknutím alebo tlačidlom Späť.
+
 ## Novinky vo verzii 3.0
 
 - **Poriadok v automatike:** zdroje (rámec `RW:`, udalosti `START`/`STOP` časomiery v1.2, UDP príkazy, ustálené časy) hlásia len udalosti „čas odštartoval“ / „všetky časy zastavené“; o nahrávaní rozhoduje karta Automatika. Každá udalosť sa v pokuse uplatní raz.

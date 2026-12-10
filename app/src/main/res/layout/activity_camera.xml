@@ -115,6 +115,12 @@
             style="@style/IconButton"
             android:src="@drawable/ic_settings"
             android:contentDescription="Nastavenia" />
+
+        <ImageView
+            android:id="@+id/btnDark"
+            style="@style/IconButton"
+            android:src="@drawable/ic_moon"
+            android:contentDescription="Zhasnúť displej" />
     </LinearLayout>
 
     <!-- pravý stĺpec -->

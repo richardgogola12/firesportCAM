@@ -44,6 +44,7 @@
   <li><a href="#dialkove">Diaľkové ovládanie</a></li>
   <li><a href="#profily">Profily nastavení</a></li>
   <li><a href="#rs232">RS232 cez USB → UDP</a></li>
+  <li><a href="#displej">Zhasnutý displej</a></li>
   <li><a href="#casomiera32">Časomiera ESP32 (protokol RW:)</a></li>
   <li><a href="#pozadie">Nahrávanie na pozadí, batéria a miesto</a></li>
   <li><a href="#druzstva">Družstvá, výsledky a medzičasy</a></li>
@@ -255,6 +256,22 @@ a neskôr ich jedným ťuknutím načítaš. Názov aktívneho profilu je v stav
 <p><b>Export a import:</b> <b>⚙ → Ostatné → Profily → 📤 Exportovať do súboru</b> uloží aktuálne nastavenia alebo uložený profil
 (aj s logom) do súboru <code>.json</code> – napr. do Stiahnutých súborov alebo na Disk Google. Na inom telefóne ho načítaš cez
 <b>📥 Importovať zo súboru</b>, zadáš názov a môžeš ho hneď načítať.</p>
+
+<h2 id="displej">Zhasnutý displej</h2>
+<p>Displej sa dá zhasnúť tak, aby nesvietil, ale aplikácia ďalej nahrávala a všetko fungovalo – kamera, overlaye, UDP, RS232,
+webové ovládanie aj živý obraz do OBS.</p>
+<ul>
+  <li><b>Zhasnúť:</b> tlačidlo <b>🌙</b> v ľavom stĺpci kamery, na webe <b>🌙 Zhasnúť displej</b> (kláves <b>D</b>),
+  alebo UDP príkaz <code>DISPLEJ:OFF</code>.</li>
+  <li><b>Zapnúť:</b> 2× ťukni na displej, tlačidlo Späť, na webe <b>☀ Zapnúť displej</b>, alebo <code>DISPLEJ:ON</code>
+  (<code>DISPLEJ</code> bez parametra prepína).</li>
+  <li>V <b>⚙ → Ostatné → Zhasnutý displej</b>: automaticky po 30 s – 5 min nečinnosti, zhasnúť pri štarte nahrávania,
+  slabý červený bod počas nahrávania a názov UDP príkazu.</li>
+  <li>Tlačidlá hlasitosti ďalej spúšťajú a zastavujú nahrávanie aj na zhasnutom displeji.</li>
+</ul>
+<p>Ako to funguje: obrazovku prekryje čierna plocha a jas sa stiahne na minimum, ale displej ostane zapnutý –
+ak by sa vypol tlačidlom napájania, Android by kameru zastavil. Na AMOLED displeji nesvieti nič, na LCD displeji
+ostane len veľmi slabé podsvietenie. Na zhasnutom displeji sa nezobrazujú žiadne hlásenia.</p>
 
 <h2 id="rs232">RS232 cez USB → UDP</h2>
 <p>Telefón vie prijímať dáta zo sériovej linky (RS232) cez USB-sériový prevodník pripojený káblom OTG a posielať ich ďalej cez UDP

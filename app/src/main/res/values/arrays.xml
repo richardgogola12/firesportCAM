@@ -446,4 +446,18 @@
         <item>event</item>
         <item>now</item>
     </string-array>
+    <string-array name="screen_dark_after_entries">
+        <item>Nikdy (len tlačidlom 🌙 alebo na diaľku)</item>
+        <item>po 30 s</item>
+        <item>po 1 min</item>
+        <item>po 2 min</item>
+        <item>po 5 min</item>
+    </string-array>
+    <string-array name="screen_dark_after_values">
+        <item>0</item>
+        <item>30</item>
+        <item>60</item>
+        <item>120</item>
+        <item>300</item>
+    </string-array>
 </resources>

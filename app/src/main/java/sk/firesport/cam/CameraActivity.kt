@@ -107,6 +107,7 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
     private lateinit var btnTorch: View
     private lateinit var btnControls: View
     private lateinit var btnSettings: View
+    private lateinit var btnDark: View
     private lateinit var btnSwitch: View
     private lateinit var btnRecord: View
     private lateinit var btnGallery: View
@@ -202,6 +203,7 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
         btnTorch = findViewById(R.id.btnTorch)
         btnControls = findViewById(R.id.btnControls)
         btnSettings = findViewById(R.id.btnSettings)
+        btnDark = findViewById(R.id.btnDark)
         btnSwitch = findViewById(R.id.btnSwitch)
         btnRecord = findViewById(R.id.btnRecord)
         btnGallery = findViewById(R.id.btnGallery)
@@ -269,8 +271,8 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
         super.onResume()
         if (!rec.isUserRecording) applyOrientation()
         hideSystemUi()
-        if (prefs.getBoolean("keep_screen_on", true)) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        applyScreenFlags()
+        scheduleAutoDark()
         gridView.visibility = if (prefs.getBoolean("grid", false)) View.VISIBLE else View.GONE
         OverlayState.load(prefs)
         prefs.registerOnSharedPreferenceChangeListener(this)
@@ -286,6 +288,7 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
 
     override fun onPause() {
         prefs.unregisterOnSharedPreferenceChangeListener(this)
+        mainHandler.removeCallbacks(autoDark)
         mainHandler.removeCallbacks(ticker)
         mainHandler.removeCallbacks(rotationCheck)
         displayManager.unregisterDisplayListener(displayListener)
@@ -475,6 +478,13 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
                 "team" -> setTeam(arg, fromRemote = true)
                 "reset" -> resetAttempts(arg.ifEmpty { null }, fromRemote = true)
                 "verdict" -> applyVerdict(arg, fromRemote = true)
+                "screen" -> setScreenDark(
+                    when (arg.uppercase()) {
+                        "OFF", "0", "VYP", "ZHASNI" -> true
+                        "ON", "1", "ZAP", "ZAPNI" -> false
+                        else -> !screenDark
+                    }
+                )
             }
         }
     }
@@ -486,6 +496,10 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
     // ------------------------------------------------------------------ nahrávanie – spätné volania
 
     override fun onStateChanged() {
+        if (rec.isUserRecording && !screenDark && activityStarted && prefs.getBoolean("screen_dark_on_rec", false)) {
+            setScreenDark(true)
+        }
+        updateDarkDot()
         if (rec.isUserRecording) {
             // počas nahrávania sa obrazovka neotáča (inak by sa nahrávanie prerušilo)
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
@@ -594,6 +608,7 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
             android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
         ).apply { topMargin = (56 * dp).toInt() }
         root.addView(bar, lp)
+        darkView?.bringToFront()
         verdictBar = bar
         mainHandler.postDelayed(hideVerdictBar, 20_000)
     }
@@ -651,6 +666,7 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
         o.put("udpAgeMs", if (OverlayState.lastPacketAt > 0) android.os.SystemClock.elapsedRealtime() - OverlayState.lastPacketAt else -1)
         o.put("lastAttempt", lastSavedLabel)
         o.put("lastVerdict", lastSavedVerdict)
+        o.put("screenDark", screenDark)
         o.put("cmds", org.json.JSONObject().apply {
             put("start", OverlayState.cmdStart); put("stop", OverlayState.cmdStop); put("mark", OverlayState.cmdMark)
             put("clear", OverlayState.cmdClear); put("team", OverlayState.cmdTeam); put("reset", OverlayState.cmdReset)
@@ -846,6 +862,15 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
                     }
                 }
                 "reset" -> { resetAttempts(arg.ifEmpty { null }); if (arg.isEmpty()) "Pokusy všetkých družstiev od 1" else "Pokusy „$arg“ od 1" }
+                "dark" -> {
+                    val on = when (arg.lowercase()) {
+                        "on", "1", "true" -> true
+                        "off", "0", "false" -> false
+                        else -> !screenDark
+                    }
+                    setScreenDark(on)
+                    if (on) "Displej zhasnutý – aplikácia beží ďalej" else "Displej zapnutý"
+                }
                 else -> "Neznámy príkaz"
             }
             latch.countDown()
@@ -1379,6 +1404,9 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
             updateButtons()
         }
 
+        btnDark.setOnClickListener { setScreenDark(true) }
+        onBackPressedDispatcher.addCallback(this, darkBack)
+
         btnSettings.setOnClickListener {
             if (rec.isBusy) toast("Najprv zastav nahrávanie")
             else startActivity(Intent(this, SettingsActivity::class.java))
@@ -1806,7 +1834,120 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
         }
     }
 
+    // ------------------------------------------------------------------ zhasnutý displej
+    //
+    // Displej sa „naozaj“ nevypína – pri vypnutí tlačidlom by Android zastavil kameru.
+    // Obrazovku prekryje čierna vrstva a jas sa stiahne na minimum (na AMOLED displeji nesvieti nič),
+    // obrazovka ostane zapnutá, takže kamera, nahrávanie, UDP, RS232, web aj živý obraz bežia ďalej.
+
+    @Volatile private var screenDark = false
+    private var darkView: android.widget.FrameLayout? = null
+    private var darkDot: TextView? = null
+    private var darkHint: TextView? = null
+    private val hideDarkHint = Runnable { darkHint?.visibility = View.GONE }
+    private val autoDark = Runnable { if (activityStarted && !screenDark) setScreenDark(true) }
+    /** Späť na zhasnutom displeji len zapne displej (nezavrie aplikáciu). */
+    private val darkBack = object : androidx.activity.OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = setScreenDark(false)
+    }
+
+    private fun applyScreenFlags() {
+        val keep = screenDark || prefs.getBoolean("keep_screen_on", true)
+        if (keep) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val lp = window.attributes
+        lp.screenBrightness = if (screenDark) WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_OFF
+        else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        window.attributes = lp
+    }
+
+    /** Automatické zhasnutie po nečinnosti (Ostatné → Zhasnutý displej). */
+    private fun scheduleAutoDark() {
+        mainHandler.removeCallbacks(autoDark)
+        val s = Prefs.int(prefs, "screen_dark_after", 0)
+        if (s > 0 && !screenDark) mainHandler.postDelayed(autoDark, s * 1000L)
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        if (!screenDark) scheduleAutoDark()
+    }
+
+    private fun setScreenDark(on: Boolean) {
+        if (on == screenDark) {
+            if (on) showDarkHint()
+            return
+        }
+        screenDark = on
+        val root = findViewById<ViewGroup>(android.R.id.content)
+        if (on) {
+            mainHandler.removeCallbacks(autoDark)
+            controlsPanel.visibility = View.GONE
+            val dp = resources.displayMetrics.density
+            val layer = android.widget.FrameLayout(this).apply {
+                setBackgroundColor(android.graphics.Color.BLACK)
+                isClickable = true
+                isFocusable = true
+                val gd = android.view.GestureDetector(this@CameraActivity, object : android.view.GestureDetector.SimpleOnGestureListener() {
+                    override fun onDown(e: MotionEvent) = true
+                    override fun onDoubleTap(e: MotionEvent): Boolean {
+                        setScreenDark(false)
+                        return true
+                    }
+                    override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                        showDarkHint()
+                        return true
+                    }
+                })
+                setOnTouchListener { _, ev -> gd.onTouchEvent(ev) }
+            }
+            darkHint = TextView(this).apply {
+                text = "Displej zhasnutý – aplikácia beží\n2× ťukni pre zapnutie"
+                setTextColor(0xFF606060.toInt())
+                textSize = 15f
+                gravity = android.view.Gravity.CENTER
+            }
+            layer.addView(darkHint, android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER
+            ))
+            darkDot = TextView(this).apply {
+                text = "●"
+                setTextColor(0x55FF1744)
+                textSize = 10f
+            }
+            layer.addView(darkDot, android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP or android.view.Gravity.END
+            ).apply { setMargins(0, (10 * dp).toInt(), (14 * dp).toInt(), 0) })
+            root.addView(layer, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            darkView = layer
+            hideSystemUi()
+            showDarkHint()
+        } else {
+            darkView?.let { root.removeView(it) }
+            darkView = null
+            darkDot = null
+            darkHint = null
+            mainHandler.removeCallbacks(hideDarkHint)
+            scheduleAutoDark()
+        }
+        darkBack.isEnabled = on
+        applyScreenFlags()
+        updateDarkDot()
+    }
+
+    private fun showDarkHint() {
+        val h = darkHint ?: return
+        h.visibility = View.VISIBLE
+        mainHandler.removeCallbacks(hideDarkHint)
+        mainHandler.postDelayed(hideDarkHint, 3000)
+    }
+
+    private fun updateDarkDot() {
+        darkDot?.visibility = if (screenDark && rec.isUserRecording && prefs.getBoolean("screen_dark_dot", true)) View.VISIBLE else View.GONE
+    }
+
     private fun toast(msg: String) {
+        if (screenDark) return // na zhasnutom displeji nič nesvieti
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }
 }

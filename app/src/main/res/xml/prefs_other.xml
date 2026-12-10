@@ -119,4 +119,39 @@
             app:title="Popis – NA"
             app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="Zhasnutý displej">
+
+        <ListPreference
+            app:defaultValue="0"
+            app:entries="@array/screen_dark_after_entries"
+            app:entryValues="@array/screen_dark_after_values"
+            app:iconSpaceReserved="false"
+            app:key="screen_dark_after"
+            app:title="Zhasnúť automaticky po nečinnosti"
+            app:useSimpleSummaryProvider="true" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:key="screen_dark_on_rec"
+            app:summary="Keď sa začne nahrávať (aj automaticky z časomiery), displej sa zhasne"
+            app:title="Zhasnúť pri štarte nahrávania" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="screen_dark_dot"
+            app:summary="Na zhasnutom displeji ukáže v rohu sotva viditeľný červený bod, kým sa nahráva"
+            app:title="Slabý bod počas nahrávania" />
+
+        <EditTextPreference
+            app:defaultValue="DISPLEJ"
+            app:iconSpaceReserved="false"
+            app:key="cmd_screen"
+            app:title="UDP príkaz na displej (DISPLEJ:OFF, DISPLEJ:ON, DISPLEJ)"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
 </PreferenceScreen>

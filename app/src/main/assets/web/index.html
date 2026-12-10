@@ -26,7 +26,8 @@ header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px
 .pill.off .dot{background:var(--orange)}
 @keyframes blink{50%{opacity:.25}}
 .spacer{flex:1}
-.iconbtn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;cursor:pointer}
+.iconbtn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;cursor:pointer;white-space:nowrap}
+.iconbtn.active{background:#263040;border-color:var(--yellow);color:var(--yellow)}
 main{display:flex;flex-direction:column;gap:var(--gap);padding:var(--gap);max-width:1400px;margin:0 auto}
 .col{display:contents}
 .card.video{order:1}.card.rec{order:2}.card.sw{order:3}.card.team{order:4}.card.udp{order:5}.card.info{order:6}
@@ -104,6 +105,7 @@ kbd{background:var(--card2);border:1px solid var(--line);border-radius:5px;paddi
   <span class="pill" id="statePill"><span class="dot"></span><span id="stateText">Pripájam…</span></span>
   <span class="spacer"></span>
   <span class="pill" id="udpPill" title="posledná UDP správa"><span class="dot"></span><span id="udpText">UDP</span></span>
+  <button class="iconbtn" id="darkBtn" title="Zhasnúť / zapnúť displej telefónu">🌙 Displej</button>
   <button class="iconbtn" id="pinBtn" title="PIN">🔑</button>
 </header>
 
@@ -363,6 +365,8 @@ async function poll(){
     $('statePill').className = 'pill ' + (s.recording ? 'rec' : 'ok');
     $('stateText').textContent = s.recording ? 'NAHRÁVA ' + s.duration : s.state;
     $('recBtn').classList.toggle('on', !!s.recording);
+    $('darkBtn').textContent = s.screenDark ? '☀ Zapnúť displej' : '🌙 Zhasnúť displej';
+    $('darkBtn').classList.toggle('active', !!s.screenDark);
     $('recLabel').textContent = s.recording ? 'Zastaviť' : 'Nahrávať';
     $('dur').textContent = s.recording ? s.duration : (s.state || '');
     $('camName').textContent = s.camera ? '· ' + s.camera : '';
@@ -388,6 +392,9 @@ async function poll(){
 }
 setInterval(poll, 1000); poll();
 
+/* ---------- displej telefónu ---------- */
+$('darkBtn').onclick = () => cmd('dark', S.screenDark ? 'off' : 'on');
+
 /* ---------- PIN ---------- */
 $('pinBtn').onclick = () => { $('pinIn').value = pin; $('pinDlg').showModal() };
 $('pinDlg').addEventListener('close', () => { if($('pinDlg').returnValue==='ok'){ pin=$('pinIn').value; store.set('pin', pin); location.reload() } });
@@ -401,6 +408,7 @@ document.addEventListener('keydown', e => {
   else if(e.key==='Escape') swReset();
   else if(e.key==='r' || e.key==='R') cmd('toggle');
   else if(e.key==='m' || e.key==='M') cmd('mark','');
+  else if(e.key==='d' || e.key==='D') $('darkBtn').click();
 });
 </script>
 </body>
