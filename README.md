@@ -20,6 +20,12 @@ Výsledok: `app/build/outputs/apk/debug/app-debug.apk`.
 
 Požiadavky: Android 8.0+ (API 26).
 
+## Novinky vo verzii 3.2
+
+- **Automatická aktualizácia z GitHubu** – aplikácia pri spustení (najviac raz za 6 h, keď je internet) zistí novú verziu, ukáže novinky, stiahne APK, overí ho a otvorí inštaláciu. Nič sa neinštaluje bez potvrdenia a počas nahrávania sa nič neponúka.
+- V **⚙ → Ostatné → Aktualizácie**: zapnutie/vypnutie, „Skontrolovať aktualizácie teraz“ a odkaz na všetky verzie.
+- Každá verzia je na GitHube v časti **Releases** (APK aj popis), nielen v Actions.
+
 ## Novinky vo verzii 3.1.2
 
 - Oprava pádu pri štarte na výšku (3.1.1). Pri páde sa ukáže chybové okno s výpisom (Zdieľať / Kopírovať / Znova spustiť).

@@ -256,6 +256,7 @@ class SettingsPageFragment : PreferenceFragmentCompat() {
 
     override fun onResume() {
         super.onResume()
+        Updater.resumePending(requireActivity())
         prefs.registerOnSharedPreferenceChangeListener(posListener)
         if (serialStatusPref != null) uiHandler.post(serialTicker)
     }
@@ -778,6 +779,36 @@ class SettingsPageFragment : PreferenceFragmentCompat() {
         } catch (_: Exception) {
             ""
         }
-        cat.add(info("Verzia", "Firesport Cam $version"))
+        cat.add(info("Verzia", "Firesport Cam $version (${Updater.currentVersionCode(ctx)})"))
+        addUpdateCategory(screen)
+    }
+
+    private fun addUpdateCategory(screen: PreferenceScreen) {
+        val ctx = preferenceManager.context
+        val cat = category(screen, "Aktualizácie")
+        cat.add(SwitchPreferenceCompat(ctx).apply {
+            key = "update_auto"
+            setDefaultValue(true)
+            isIconSpaceReserved = false
+            title = "Automaticky hľadať novú verziu"
+            summary = "Pri spustení (najviac raz za 6 h, keď je internet) sa pozrie na GitHub a ponúkne novú verziu. Bez potvrdenia sa nič neinštaluje, počas nahrávania sa nič neponúka."
+        })
+        cat.add(Preference(ctx).apply {
+            title = "🔄 Skontrolovať aktualizácie teraz"
+            summary = "Verzia ${Updater.currentVersionName(ctx)} – hľadať novšiu na GitHube"
+            setOnPreferenceClickListener {
+                prefs.edit().remove("update_skip").apply()
+                Updater.manualCheck(requireActivity())
+                true
+            }
+        })
+        cat.add(Preference(ctx).apply {
+            title = "Všetky verzie na GitHube"
+            summary = Updater.RELEASES_PAGE
+            setOnPreferenceClickListener {
+                Updater.openReleases(requireContext())
+                true
+            }
+        })
     }
 }

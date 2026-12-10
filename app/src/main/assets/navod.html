@@ -45,6 +45,7 @@
   <li><a href="#profily">Profily nastavení</a></li>
   <li><a href="#rs232">RS232 cez USB → UDP</a></li>
   <li><a href="#displej">Zhasnutý displej</a></li>
+  <li><a href="#aktualizacia">Aktualizácia aplikácie</a></li>
   <li><a href="#casomiera32">Časomiera ESP32 (protokol RW:)</a></li>
   <li><a href="#pozadie">Nahrávanie na pozadí, batéria a miesto</a></li>
   <li><a href="#druzstva">Družstvá, výsledky a medzičasy</a></li>
@@ -256,6 +257,17 @@ a neskôr ich jedným ťuknutím načítaš. Názov aktívneho profilu je v stav
 <p><b>Export a import:</b> <b>⚙ → Ostatné → Profily → 📤 Exportovať do súboru</b> uloží aktuálne nastavenia alebo uložený profil
 (aj s logom) do súboru <code>.json</code> – napr. do Stiahnutých súborov alebo na Disk Google. Na inom telefóne ho načítaš cez
 <b>📥 Importovať zo súboru</b>, zadáš názov a môžeš ho hneď načítať.</p>
+
+<h2 id="aktualizacia">Aktualizácia aplikácie</h2>
+<p>Aplikácia sa vie aktualizovať sama z GitHubu. Pri spustení (najviac raz za 6 hodín, keď má telefón internet)
+zistí, či je nová verzia, a ukáže jej novinky. Po potvrdení <b>Aktualizovať</b> stiahne APK, overí ho a otvorí inštaláciu.
+Nastavenia aj videá ostanú.</p>
+<ul>
+  <li>Prvýkrát Android požiada o povolenie <b>„Inštalovať neznáme aplikácie“</b> pre Firesport Cam – zapni ho a vráť sa späť, inštalácia sa otvorí sama.</li>
+  <li><b>⚙ → Ostatné → Aktualizácie</b>: automatické hľadanie zapnúť / vypnúť, <b>Skontrolovať aktualizácie teraz</b>, odkaz na všetky verzie.</li>
+  <li>Počas nahrávania a na zhasnutom displeji sa aktualizácia neponúka. Na Wi-Fi časomiery nie je internet – kontrola sa potichu preskočí.</li>
+  <li><b>Preskočiť túto verziu</b> – na danú verziu sa už nebude pýtať (ručná kontrola ju ukáže vždy).</li>
+</ul>
 
 <h2 id="displej">Zhasnutý displej</h2>
 <p>Displej sa dá zhasnúť tak, aby nesvietil, ale aplikácia ďalej nahrávala a všetko fungovalo – kamera, overlaye, UDP, RS232,

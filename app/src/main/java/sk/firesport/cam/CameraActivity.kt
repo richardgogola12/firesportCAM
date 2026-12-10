@@ -274,6 +274,11 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
         hideSystemUi()
         applyScreenFlags()
         scheduleAutoDark()
+        // aktualizácia z GitHubu – len keď sa nenahráva a displej svieti
+        Updater.resumePending(this)
+        mainHandler.postDelayed({
+            Updater.autoCheck(this) { activityStarted && !rec.isBusy && !screenDark }
+        }, 4000)
         gridView.visibility = if (prefs.getBoolean("grid", false)) View.VISIBLE else View.GONE
         OverlayState.load(prefs)
         prefs.registerOnSharedPreferenceChangeListener(this)

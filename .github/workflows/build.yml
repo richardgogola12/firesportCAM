@@ -54,6 +54,23 @@ jobs:
           name: FiresportCam-${{ env.VER }}
           path: out/*.apk
 
+      # GitHub Release – odtiaľ si aplikácia sama stiahne novú verziu (automatická aktualizácia)
+      - name: GitHub Release (automatická aktualizácia)
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/release_info.py out "FiresportCam-$VER.apk"
+          TAG="v$VER"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "out/FiresportCam-$VER.apk" out/version.json -R "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file out/notes.md --latest
+          else
+            gh release create "$TAG" "out/FiresportCam-$VER.apk" out/version.json -R "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "Firesport Cam $VER" --notes-file out/notes.md --latest
+          fi
+
       # Pri chybe uloží výpis zostavenia do vetvy ci-log (na diagnostiku)
       - name: Uložiť výpis chyby
         if: failure()
