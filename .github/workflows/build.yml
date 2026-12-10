@@ -27,6 +27,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      # rozloženia na výšku a na šírku musia mať rovnaké prvky (inak pád pri štarte)
+      - name: Kontrola rozložení
+        run: python3 tools/check_layouts.py | tee build.log
+
       - name: Build APK
         shell: bash
         run: |
@@ -34,12 +38,21 @@ jobs:
           set -o pipefail
           ./gradlew assembleDebug assembleRelease --stacktrace --console=plain 2>&1 | tee build.log
 
+      # verzia priamo v názve – nedá sa pomýliť staré a nové APK
+      - name: Pomenovať APK podľa verzie
+        shell: bash
+        run: |
+          VER=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk "out/FiresportCam-$VER.apk"
+          cp app/build/outputs/apk/debug/*.apk "out/FiresportCam-$VER-debug.apk"
+          ls -la out
+
       - uses: actions/upload-artifact@v5
         with:
-          name: FiresportCam-apk
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/release/*.apk
+          name: FiresportCam-${{ env.VER }}
+          path: out/*.apk
 
       # Pri chybe uloží výpis zostavenia do vetvy ci-log (na diagnostiku)
       - name: Uložiť výpis chyby

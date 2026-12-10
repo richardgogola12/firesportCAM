@@ -20,6 +20,12 @@ Výsledok: `app/build/outputs/apk/debug/app-debug.apk`.
 
 Požiadavky: Android 8.0+ (API 26).
 
+## Novinky vo verzii 3.1.2
+
+- Oprava pádu pri štarte na výšku (3.1.1). Pri páde sa ukáže chybové okno s výpisom (Zdieľať / Kopírovať / Znova spustiť).
+- APK má verziu v názve (`FiresportCam-3.1.2.apk`), zostavenie na GitHube sa volá `FiresportCam-3.1.2`.
+- GitHub pred zostavením kontroluje, že rozloženia na výšku a na šírku majú rovnaké prvky.
+
 ## Novinky vo verzii 3.1
 
 - **Zhasnutý displej** – displej nesvieti, aplikácia ďalej nahráva a všetko funguje (UDP, RS232, web, OBS). Tlačidlo 🌙 v kamere, na webe, UDP príkaz `DISPLEJ:OFF/ON`; automaticky po nečinnosti alebo pri štarte nahrávania. Zapnutie 2× ťuknutím alebo tlačidlom Späť.
