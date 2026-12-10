@@ -101,6 +101,16 @@
         android:src="@drawable/ic_settings"
             android:contentDescription="Nastavenia" />
 
+    <ImageView
+        android:id="@+id/btnDark"
+        style="@style/IconButton.Small"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="28dp"
+        android:translationY="56dp"
+        android:layout_marginEnd="12dp"
+        android:src="@drawable/ic_moon"
+        android:contentDescription="Zhasnúť displej" />
+
     <!-- spodná časť -->
     <LinearLayout
         android:layout_width="match_parent"

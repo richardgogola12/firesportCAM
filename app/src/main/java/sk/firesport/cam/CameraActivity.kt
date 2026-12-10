@@ -203,7 +203,8 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
         btnTorch = findViewById(R.id.btnTorch)
         btnControls = findViewById(R.id.btnControls)
         btnSettings = findViewById(R.id.btnSettings)
-        btnDark = findViewById(R.id.btnDark)
+        // poistka: ak by tlačidlo v niektorom rozložení chýbalo, aplikácia nesmie spadnúť
+        btnDark = findViewById<View?>(R.id.btnDark) ?: View(this)
         btnSwitch = findViewById(R.id.btnSwitch)
         btnRecord = findViewById(R.id.btnRecord)
         btnGallery = findViewById(R.id.btnGallery)
