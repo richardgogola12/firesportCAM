@@ -67,6 +67,7 @@ object RemoteHub : RemoteServer.Handler {
             .toString()
     }
 
+    override fun cameraAvailable(): Boolean = delegate != null
     override fun snapshot(): ByteArray? = delegate?.snapshot()
     override fun streamFps(): Int = delegate?.streamFps() ?: 5
     override fun streamMode(): String = delegate?.streamMode() ?: (prefs.getString("remote_stream", "h264") ?: "h264")

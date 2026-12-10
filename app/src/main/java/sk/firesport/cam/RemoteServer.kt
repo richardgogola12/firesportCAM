@@ -42,6 +42,9 @@ class RemoteServer(
 
         /** Súbor webovej stránky z assets/web (index.html, player.js). */
         fun asset(path: String): ByteArray?
+
+        /** false = aplikácia spí (beží len služba) – obraz nie je, streamy sa hneď ukončia. */
+        fun cameraAvailable(): Boolean = true
     }
 
     @Volatile private var running = false
@@ -55,6 +58,10 @@ class RemoteServer(
 
     private fun frame(intervalMs: Long): ByteArray? {
         synchronized(frameLock) {
+            if (!handler.cameraAvailable()) {
+                lastFrame = null
+                return null
+            }
             val now = System.currentTimeMillis()
             if (lastFrame == null || now - lastFrameAt >= intervalMs * 8 / 10) {
                 val f = handler.snapshot()
@@ -151,6 +158,10 @@ class RemoteServer(
 
     /** Súvislý MJPEG stream – prehliadač ho zobrazí ako video v obyčajnom <img>. */
     private fun stream(s: Socket, out: OutputStream) {
+        if (!handler.cameraAvailable()) {
+            synchronized(frameLock) { lastFrame = null }
+            return send(out, 503, "text/plain; charset=utf-8", "Aplikácia spí".toByteArray(Charsets.UTF_8))
+        }
         s.soTimeout = 0
         out.write(
             ("HTTP/1.1 200 OK\r\n" +
@@ -160,7 +171,7 @@ class RemoteServer(
         )
         out.flush()
         var lastSent: ByteArray? = null
-        while (running) {
+        while (running && handler.cameraAvailable()) {
             val t0 = System.currentTimeMillis()
             val interval = 1000L / handler.streamFps().coerceIn(1, 60)
             val img = frame(interval)

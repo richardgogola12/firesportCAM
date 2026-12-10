@@ -20,6 +20,10 @@ Výsledok: `app/build/outputs/apk/debug/app-debug.apk`.
 
 Požiadavky: Android 8.0+ (API 26).
 
+## Novinky vo verzii 3.3.1
+
+- Oprava: keď aplikácia spí, webová stránka sa už nenačítava donekonečna – namiesto obrazu ukáže „📴 Aplikácia spí“ a obraz sa spustí až po prebudení.
+
 ## Novinky vo verzii 3.3
 
 - **Diaľkové ovládanie ako služba na pozadí** – v ⚙ → 🎥 Kamery a OBS → „Beží na pozadí ako služba“. Webová stránka funguje, aj keď je aplikácia zatvorená alebo je telefón zhasnutý.

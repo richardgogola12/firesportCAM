@@ -45,6 +45,9 @@ main{display:flex;flex-direction:column;gap:var(--gap);padding:var(--gap);max-wi
 .video{padding:0;overflow:hidden}
 .stage{position:relative;background:#000;aspect-ratio:16/9;width:100%}
 .stage video,.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.stage .sleepimg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:18px;text-align:center}
+.stage .sleepimg[hidden]{display:none}
+.stage .sleepimg b{font-size:42px}
 .stage .badge{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:8px;font-size:12px}
 .vbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;font-size:13px;color:var(--muted)}
 .vbar a{color:#90caf9;text-decoration:none}
@@ -125,6 +128,7 @@ kbd{background:var(--card2);border:1px solid var(--line);border-radius:5px;paddi
     <div class="stage">
       <video id="vid" muted autoplay playsinline></video>
       <img id="img" alt="" style="display:none">
+      <div class="sleepimg" id="sleepImg" hidden><b>📴</b>Aplikácia spí – kamera je vypnutá</div>
       <span class="badge" id="vbadge">náhľad</span>
     </div>
     <div class="vbar"><span id="modeText">Obraz: …</span><span class="spacer"></span><a href="#" id="modeLink"></a><a href="#" id="fsLink">⛶ Celá obrazovka</a></div>
@@ -252,8 +256,9 @@ async function cmd(c, t, quiet){
 /* ---------- obraz ---------- */
 let mjpegOn = MODE !== 'h264';
 function showMjpeg(reason){
+  if(!streamStarted) return;
   mjpegOn = true; $('vid').style.display='none'; const i=$('img'); i.style.display='block';
-  i.onerror=()=>setTimeout(()=>{ i.src='/stream.mjpg?'+q()+'&t='+Date.now() },1500);
+  i.onerror=()=>setTimeout(()=>{ if(!S.sleeping && streamStarted) i.src='/stream.mjpg?'+q()+'&t='+Date.now() },1500);
   i.src='/stream.mjpg?'+q()+'&t='+Date.now();
   $('modeText').textContent = 'Obraz: obrázky (MJPEG)' + (reason ? ' – ' + reason : '');
   $('vbadge').textContent='MJPEG';
@@ -264,7 +269,15 @@ function startVideo(){
   $('modeLink').textContent='prepnúť na obrázky (MJPEG)'; $('modeLink').href='/?mode=mjpeg';
   fsPlay($('vid'), q(), ()=>showMjpeg('video sa nedalo prehrať'));
 }
-if (mjpegOn) showMjpeg(); else startVideo();
+/* obraz sa spustí až keď je jasné, že aplikácia nespí – inak by sa stránka „načítavala“ donekonečna */
+let streamStarted = false;
+function startStream(){ if(streamStarted) return; streamStarted = true; $('sleepImg').hidden = true; if (mjpegOn) showMjpeg(); else startVideo(); }
+function stopStream(){
+  streamStarted = false;
+  const i=$('img'); i.onerror=null; i.removeAttribute('src'); i.style.display='none';
+  const v=$('vid'); try{ v.pause(); v.removeAttribute('src'); v.load() }catch(e){} v.style.display='none';
+  $('sleepImg').hidden = false; $('vbadge').textContent='spí'; $('modeText').textContent='Obraz: aplikácia spí';
+}
 $('fsLink').onclick = e => { e.preventDefault(); const s=document.querySelector('.stage'); (s.requestFullscreen||s.webkitRequestFullscreen||function(){}).call(s) };
 
 /* ---------- nahrávanie ---------- */
@@ -377,6 +390,7 @@ async function poll(){
     if(wasSleeping === true && !sleeping){ toast('Aplikácia je prebudená'); setTimeout(()=>location.reload(), 1500) }
     wasSleeping = sleeping;
     $('sleepBar').hidden = !sleeping;
+    if(sleeping) { if(streamStarted || $('sleepImg').hidden) stopStream() } else startStream();
     $('sleepBtn').hidden = sleeping || !s.service || !!s.recording;
     $('darkBtn').hidden = sleeping;
     $('statePill').className = 'pill ' + (s.recording ? 'rec' : sleeping ? 'off' : 'ok');
