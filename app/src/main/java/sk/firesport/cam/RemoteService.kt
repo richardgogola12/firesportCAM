@@ -136,12 +136,27 @@ class RemoteService : Service() {
         }
 
         /** Spustí službu alebo načíta zmenené nastavenia (port, PIN). */
-        fun start(ctx: Context) {
+        fun start(ctx: Context): Boolean = try {
+            ContextCompat.startForegroundService(ctx, Intent(ctx, RemoteService::class.java))
+            true
+        } catch (e: Exception) {
+            log(ctx, "služba sa nedala spustiť: ${e.javaClass.simpleName} ${e.message ?: ""}")
+            false
+        }
+
+        /** Krátky záznam (posledných 8 udalostí) – zobrazí sa v nastaveniach, aby bolo vidno, čo sa stalo po zapnutí telefónu. */
+        fun log(ctx: Context, msg: String) {
             try {
-                ContextCompat.startForegroundService(ctx, Intent(ctx, RemoteService::class.java))
+                val p = PreferenceManager.getDefaultSharedPreferences(ctx)
+                val t = java.text.SimpleDateFormat("d.M. HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
+                val lines = (listOf("$t  $msg") + (p.getString("service_log", "") ?: "").lines().filter { it.isNotBlank() }).take(8)
+                p.edit().putString("service_log", lines.joinToString("\n")).apply()
             } catch (_: Exception) {
             }
         }
+
+        fun logText(ctx: Context): String =
+            PreferenceManager.getDefaultSharedPreferences(ctx).getString("service_log", "").orEmpty()
 
         fun stop(ctx: Context) {
             try {
@@ -202,6 +217,7 @@ class RemoteService : Service() {
             server?.stop()
             server = RemoteServer(port, pin, RemoteHub).also { it.start() }
             serverKey = key
+            log(this, "služba beží (port $port)" + if (intent == null) " – obnovená systémom" else "")
         }
         acquireLocks()
         return START_STICKY
@@ -233,7 +249,8 @@ class RemoteService : Service() {
         try {
             if (Build.VERSION.SDK_INT >= 34) ServiceCompat.startForeground(this, NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             else startForeground(NOTIF_ID, n)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            log(this, "upozornenie služby zlyhalo: ${e.javaClass.simpleName} ${e.message ?: ""}")
         }
     }
 
@@ -280,10 +297,17 @@ class RemoteService : Service() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val p = PreferenceManager.getDefaultSharedPreferences(context)
-        val boot = intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == "android.intent.action.QUICKBOOT_POWERON"
+        val boot = intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == "android.intent.action.QUICKBOOT_POWERON" ||
+            intent.action == "com.htc.intent.action.QUICKBOOT_POWERON"
         val updated = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
+        if (!boot && !updated) return
+        val what = if (boot) "telefón zapnutý" else "aplikácia aktualizovaná"
         if (!RemoteService.isEnabled(context)) return
-        if (boot && !p.getBoolean("remote_service_boot", false)) return
-        if (boot || updated) RemoteService.start(context)
+        if (boot && !p.getBoolean("remote_service_boot", false)) {
+            RemoteService.log(context, "$what – spúšťanie po zapnutí je vypnuté")
+            return
+        }
+        RemoteService.log(context, "$what – spúšťam službu")
+        RemoteService.start(context)
     }
 }

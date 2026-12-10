@@ -621,6 +621,7 @@ class SettingsPageFragment : PreferenceFragmentCompat() {
 
     private var overlayPermPref: Preference? = null
     private var batteryPermPref: Preference? = null
+    private var serviceLogPref: Preference? = null
 
     private fun addServiceCategory() {
         val ctx = preferenceManager.context
@@ -656,6 +657,23 @@ class SettingsPageFragment : PreferenceFragmentCompat() {
         }
         cat.add(batteryPermPref!!)
         cat.add(Preference(ctx).apply {
+            title = "Autoštart (Xiaomi, Huawei, Oppo, Vivo…)"
+            summary = "Bez Autoštartu systém po zapnutí telefónu aplikáciu nespustí – služba nenabehne sama. Ťukni a zapni Firesport Cam."
+            setOnPreferenceClickListener {
+                val tries = listOf(
+                    android.content.ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+                    android.content.ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+                    android.content.ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
+                    android.content.ComponentName("com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity"),
+                    android.content.ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
+                    android.content.ComponentName("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity")
+                )
+                if (tries.none { openSafe(Intent().setComponent(it)) })
+                    openSafe(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)))
+                true
+            }
+        })
+        cat.add(Preference(ctx).apply {
             title = "Ďalšie povolenia aplikácie (Xiaomi / MIUI)"
             summary = "Xiaomi: Ďalšie povolenia → „Zobrazovať vyskakovacie okná pri behu na pozadí“ a „Zobraziť na uzamknutej obrazovke“ zapni, " +
                 "Autoštart zapni, Šetrič batérie → Bez obmedzení. Inak sa aplikácia z webu neotvorí."
@@ -666,6 +684,8 @@ class SettingsPageFragment : PreferenceFragmentCompat() {
                 true
             }
         })
+        serviceLogPref = info("Záznam služby", "")
+        cat.add(serviceLogPref!!)
         cat.add(info(
             "Ako to funguje",
             "Keď je zapnutá služba, webová stránka beží stále – aj keď aplikáciu zatvoríš alebo zhasneš telefón. " +
@@ -688,6 +708,9 @@ class SettingsPageFragment : PreferenceFragmentCompat() {
             if (android.os.Build.VERSION.SDK_INT < 29 || android.provider.Settings.canDrawOverlays(ctx)) "✅ Povolené"
             else "❌ Nepovolené – bez toho sa aplikácia z webu neotvorí (zobrazí sa len upozornenie). Ťukni a zapni „Zobrazovať cez iné aplikácie“."
         val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        serviceLogPref?.summary = RemoteService.logText(ctx).ifBlank {
+            "Zatiaľ nič. Ak po reštarte telefónu nepribudne riadok „telefón zapnutý“, systém aplikáciu nespustil – zapni Autoštart."
+        }
         batteryPermPref?.summary =
             if (pm.isIgnoringBatteryOptimizations(ctx.packageName)) "✅ Bez obmedzení"
             else "⚠ Systém môže službu po čase uspať. Ťukni a povoľ."

@@ -20,6 +20,11 @@ Výsledok: `app/build/outputs/apk/debug/app-debug.apk`.
 
 Požiadavky: Android 8.0+ (API 26).
 
+## Novinky vo verzii 3.4.1
+
+- Spustenie služby po zapnutí telefónu: tlačidlo priamo na **Autoštart** (Xiaomi a iné), bez neho systém aplikáciu po reštarte nespustí.
+- **Záznam služby** v nastaveniach – ukáže, kedy sa služba spustila, či ju systém po zapnutí telefónu zavolal, alebo prečo zlyhala.
+
 ## Novinky vo verzii 3.4
 
 - Diaľkové ovládanie ako služba na pozadí: prebudenie aplikácie, spustenie nahrávania a uspanie z webu (z verzie 3.3).
