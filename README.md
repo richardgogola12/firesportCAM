@@ -20,6 +20,11 @@ Výsledok: `app/build/outputs/apk/debug/app-debug.apk`.
 
 Požiadavky: Android 8.0+ (API 26).
 
+## Novinky vo verzii 3.4
+
+- Diaľkové ovládanie ako služba na pozadí: prebudenie aplikácie, spustenie nahrávania a uspanie z webu (z verzie 3.3).
+- Webová stránka pri spiacej aplikácii ukáže „📴 Aplikácia spí“ namiesto nekonečného načítavania (z verzie 3.3.1).
+
 ## Novinky vo verzii 3.3.1
 
 - Oprava: keď aplikácia spí, webová stránka sa už nenačítava donekonečna – namiesto obrazu ukáže „📴 Aplikácia spí“ a obraz sa spustí až po prebudení.
