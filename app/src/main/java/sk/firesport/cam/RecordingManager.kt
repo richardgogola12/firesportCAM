@@ -77,6 +77,7 @@ class RecordingManager(
     private var userPressedAt = 0L
     private var userStartEpoch = 0L
     private var cameraReady = false
+    val isCameraReady get() = cameraReady
     val collector = MarkerCollector()
 
     private val tick = object : Runnable {

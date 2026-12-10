@@ -243,6 +243,7 @@ class SettingsPageFragment : PreferenceFragmentCompat() {
             PAGE_REMOTE -> {
                 setPreferencesFromResource(R.xml.prefs_remote, rootKey)
                 numberInput("remote_port")
+                addServiceCategory()
                 addRemoteInfo()
             }
             else -> {
@@ -259,6 +260,7 @@ class SettingsPageFragment : PreferenceFragmentCompat() {
         Updater.resumePending(requireActivity())
         prefs.registerOnSharedPreferenceChangeListener(posListener)
         if (serialStatusPref != null) uiHandler.post(serialTicker)
+        refreshServicePerms()
     }
 
     override fun onPause() {
@@ -615,6 +617,82 @@ class SettingsPageFragment : PreferenceFragmentCompat() {
         ))
     }
 
+    // ------------------------------------------------------------------ služba na pozadí
+
+    private var overlayPermPref: Preference? = null
+    private var batteryPermPref: Preference? = null
+
+    private fun addServiceCategory() {
+        val ctx = preferenceManager.context
+        val apply = Preference.OnPreferenceChangeListener { _, _ ->
+            // nová hodnota sa uloží až po návrate z listenera – službu prepni o chvíľu
+            uiHandler.post {
+                if (RemoteService.isEnabled(ctx)) RemoteService.start(ctx) else RemoteService.stop(ctx)
+            }
+            true
+        }
+        findPreference<Preference>("remote_enabled")?.onPreferenceChangeListener = apply
+        findPreference<Preference>("remote_service")?.onPreferenceChangeListener = apply
+        findPreference<Preference>("remote_pin")?.onPreferenceChangeListener = apply
+        findPreference<Preference>("remote_port")?.onPreferenceChangeListener = apply
+
+        val cat = category(preferenceScreen, "Prebúdzanie z pozadia")
+        overlayPermPref = Preference(ctx).apply {
+            title = "Povoliť otváranie aplikácie z pozadia"
+            setOnPreferenceClickListener {
+                openSafe(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.packageName)))
+                true
+            }
+        }
+        cat.add(overlayPermPref!!)
+        batteryPermPref = Preference(ctx).apply {
+            title = "Vypnúť šetrenie batérie pre aplikáciu"
+            setOnPreferenceClickListener {
+                @Suppress("BatteryLife")
+                val i = Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))
+                if (!openSafe(i)) openSafe(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                true
+            }
+        }
+        cat.add(batteryPermPref!!)
+        cat.add(Preference(ctx).apply {
+            title = "Ďalšie povolenia aplikácie (Xiaomi / MIUI)"
+            summary = "Xiaomi: Ďalšie povolenia → „Zobrazovať vyskakovacie okná pri behu na pozadí“ a „Zobraziť na uzamknutej obrazovke“ zapni, " +
+                "Autoštart zapni, Šetrič batérie → Bez obmedzení. Inak sa aplikácia z webu neotvorí."
+            setOnPreferenceClickListener {
+                val miui = Intent("miui.intent.action.APP_PERM_EDITOR")
+                    .putExtra("extra_pkgname", ctx.packageName)
+                if (!openSafe(miui)) openSafe(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)))
+                true
+            }
+        })
+        cat.add(info(
+            "Ako to funguje",
+            "Keď je zapnutá služba, webová stránka beží stále – aj keď aplikáciu zatvoríš alebo zhasneš telefón. " +
+                "Na stránke sa zobrazí „Aplikácia spí“ a tlačidlo ⏻ Prebudiť; tlačidlo ● REC ju prebudí a hneď spustí nahrávanie. " +
+                "Tlačidlo 💤 Uspať aplikáciu zatvorí (kamera sa vypne, šetrí batériu). Kamera nahráva len pri otvorenej aplikácii – preto sa pri nahrávaní prebúdza."
+        ))
+        refreshServicePerms()
+    }
+
+    private fun openSafe(i: Intent): Boolean = try {
+        startActivity(i)
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun refreshServicePerms() {
+        val ctx = context ?: return
+        overlayPermPref?.summary =
+            if (android.os.Build.VERSION.SDK_INT < 29 || android.provider.Settings.canDrawOverlays(ctx)) "✅ Povolené"
+            else "❌ Nepovolené – bez toho sa aplikácia z webu neotvorí (zobrazí sa len upozornenie). Ťukni a zapni „Zobrazovať cez iné aplikácie“."
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        batteryPermPref?.summary =
+            if (pm.isIgnoringBatteryOptimizations(ctx.packageName)) "✅ Bez obmedzení"
+            else "⚠ Systém môže službu po čase uspať. Ťukni a povoľ."
+    }
+
     private fun addRemoteInfo() {
         val ips = NetUtil.ipAddresses()
         val port = Prefs.int(prefs, "remote_port", 8080)
@@ -645,7 +723,7 @@ class SettingsPageFragment : PreferenceFragmentCompat() {
             "Postup",
             "1. Druhý mobil alebo PC pripoj na rovnakú Wi-Fi (alebo na hotspot tohto telefónu).\n" +
                 "2. V prehliadači otvor adresu vyššie.\n" +
-                "3. Ovládanie funguje, kým je Firesport Cam otvorená."
+                "3. Ovládanie funguje, kým je Firesport Cam otvorená – alebo stále, ak je zapnutá „Beží na pozadí ako služba“."
         ))
     }
 

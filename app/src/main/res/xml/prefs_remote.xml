@@ -40,6 +40,22 @@
         app:summary="Ovládanie a náhľad z iného mobilu alebo PC cez prehliadač (rovnaká Wi-Fi / hotspot)"
         app:title="Diaľkové ovládanie" />
 
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:dependency="remote_enabled"
+        app:iconSpaceReserved="false"
+        app:key="remote_service"
+        app:summary="Webová stránka funguje, aj keď je aplikácia zatvorená – z nej ju prebudíš, spustíš nahrávanie, uspíš. V lište je trvalé upozornenie."
+        app:title="Beží na pozadí ako služba" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:dependency="remote_service"
+        app:iconSpaceReserved="false"
+        app:key="remote_service_boot"
+        app:summary="Služba sa spustí sama po zapnutí telefónu"
+        app:title="Spustiť po zapnutí telefónu" />
+
     <EditTextPreference
         app:defaultValue="8080"
         app:iconSpaceReserved="false"

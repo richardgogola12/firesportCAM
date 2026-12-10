@@ -30,6 +30,7 @@ class FiresportApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashReporter.install(this)
+        RemoteHub.init(this)
     }
 }
 

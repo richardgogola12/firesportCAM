@@ -229,6 +229,42 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
 
         if (hasCameraPermission()) startCamera()
         else permLauncher.launch(requiredPermissions())
+        handleWakeIntent(intent)
+    }
+
+    // ------------------------------------------------------------------ prebudenie z webu (služba)
+
+    private var wakeRecDeadline = 0L
+    private val wakeRec = object : Runnable {
+        override fun run() {
+            if (rec.isBusy && rec.isUserRecording) return
+            if (rec.isCameraReady && !rec.isBusy) {
+                userStart()
+                return
+            }
+            if (SystemClock.elapsedRealtime() < wakeRecDeadline) mainHandler.postDelayed(this, 300)
+        }
+    }
+
+    /** Aplikáciu otvorila služba diaľkového ovládania – zobraz ju aj na zamknutej obrazovke, prípadne spusti nahrávanie. */
+    private fun handleWakeIntent(i: Intent?) {
+        if (i == null || !i.getBooleanExtra(RemoteHub.EXTRA_WAKE, false)) return
+        i.removeExtra(RemoteHub.EXTRA_WAKE)
+        RemoteService.cancelWakeNotification(this)
+        if (android.os.Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        }
+        val cmd = i.getStringExtra(RemoteHub.EXTRA_CMD).orEmpty()
+        i.removeExtra(RemoteHub.EXTRA_CMD)
+        if (cmd == "rec") {
+            wakeRecDeadline = SystemClock.elapsedRealtime() + 15_000
+            mainHandler.removeCallbacks(wakeRec)
+            mainHandler.postDelayed(wakeRec, 300)
+        }
     }
 
     private fun requiredPermissions(): Array<String> {
@@ -264,6 +300,7 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
         udp = null
         remote?.stop()
         remote = null
+        if (RemoteHub.delegate === this) RemoteHub.delegate = null
         live?.shutdown()
         live = null
     }
@@ -307,6 +344,7 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
             SerialHub.deviceAttached()
             toast("USB prevodník pripojený")
         }
+        handleWakeIntent(intent)
     }
 
     override fun onDestroy() {
@@ -643,7 +681,19 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
         remote = null
         live?.shutdown()
         live = null
-        if (!prefs.getBoolean("remote_enabled", false)) return
+        if (RemoteHub.delegate === this) RemoteHub.delegate = null
+        if (!prefs.getBoolean("remote_enabled", false)) {
+            RemoteService.stop(this)
+            return
+        }
+        if (prefs.getBoolean("remote_service", false)) {
+            // server beží v službe (aj keď je aplikácia zatvorená) – príkazy idú cez RemoteHub sem
+            RemoteHub.init(this)
+            RemoteHub.delegate = this
+            RemoteService.start(this)
+            return
+        }
+        RemoteService.stop(this)
         val port = Prefs.int(prefs, "remote_port", 8080).takeIf { it in 1024..65535 } ?: 8080
         remote = RemoteServer(port, Prefs.str(prefs, "remote_pin", ""), this).also { it.start() }
     }
@@ -673,6 +723,8 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
         o.put("lastAttempt", lastSavedLabel)
         o.put("lastVerdict", lastSavedVerdict)
         o.put("screenDark", screenDark)
+        o.put("sleeping", false)
+        o.put("service", prefs.getBoolean("remote_service", false))
         o.put("cmds", org.json.JSONObject().apply {
             put("start", OverlayState.cmdStart); put("stop", OverlayState.cmdStop); put("mark", OverlayState.cmdMark)
             put("clear", OverlayState.cmdClear); put("team", OverlayState.cmdTeam); put("reset", OverlayState.cmdReset)
@@ -876,6 +928,12 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
                     }
                     setScreenDark(on)
                     if (on) "Displej zhasnutý – aplikácia beží ďalej" else "Displej zapnutý"
+                }
+                "wake" -> { if (screenDark) setScreenDark(false); "Aplikácia je zapnutá" }
+                "sleep" -> {
+                    if (rec.isBusy) "Počas nahrávania sa aplikácia nedá uspať"
+                    else if (!prefs.getBoolean("remote_service", false)) "Uspanie funguje len so zapnutou službou na pozadí"
+                    else { mainHandler.postDelayed({ finishAndRemoveTask() }, 300); "Aplikácia sa zatvára – ovládanie beží ďalej" }
                 }
                 else -> "Neznámy príkaz"
             }
@@ -1622,7 +1680,7 @@ class CameraActivity : AppCompatActivity(), SharedPreferences.OnSharedPreference
             sb.append('\n').append(udpStatus).append(" • IP: ").append(udpAddress)
             if (OverlayState.lastSender.isNotEmpty()) sb.append(" • vysielač: ").append(OverlayState.lastSender)
             if (SerialHub.isRunning()) sb.append('\n').append("🔌 ").append(SerialHub.summary())
-            remote?.let { sb.append(" • 🌐 :").append(Prefs.int(prefs, "remote_port", 8080)) }
+            if (remote != null || RemoteHub.delegate === this) sb.append(" • 🌐 :").append(Prefs.int(prefs, "remote_port", 8080))
             val last = OverlayState.lastPacketAt
             if (last > 0) {
                 val age = (SystemClock.elapsedRealtime() - last) / 1000f

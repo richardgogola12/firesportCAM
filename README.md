@@ -20,6 +20,12 @@ Výsledok: `app/build/outputs/apk/debug/app-debug.apk`.
 
 Požiadavky: Android 8.0+ (API 26).
 
+## Novinky vo verzii 3.3
+
+- **Diaľkové ovládanie ako služba na pozadí** – v ⚙ → 🎥 Kamery a OBS → „Beží na pozadí ako služba“. Webová stránka funguje, aj keď je aplikácia zatvorená alebo je telefón zhasnutý.
+- Na webe: **📴 Aplikácia spí** s tlačidlami **⏻ Prebudiť** a **● Prebudiť a nahrávať** (aj veľké tlačidlo Nahrávať prebudí aplikáciu a spustí záznam), **💤 Uspať** zatvorí aplikáciu a ovládanie beží ďalej.
+- Voliteľne spustenie služby po zapnutí telefónu. V nastaveniach sú skratky na potrebné povolenia (otváranie z pozadia, batéria, Xiaomi).
+
 ## Novinky vo verzii 3.2
 
 - **Automatická aktualizácia z GitHubu** – aplikácia pri spustení (najviac raz za 6 h, keď je internet) zistí novú verziu, ukáže novinky, stiahne APK, overí ho a otvorí inštaláciu. Nič sa neinštaluje bez potvrdenia a počas nahrávania sa nič neponúka.

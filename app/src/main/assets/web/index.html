@@ -27,6 +27,10 @@ header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px
 @keyframes blink{50%{opacity:.25}}
 .spacer{flex:1}
 .iconbtn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;cursor:pointer;white-space:nowrap}
+.sleepbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 14px 0;padding:12px 14px;border-radius:var(--radius);background:rgba(251,140,0,.14);border:1px solid var(--orange);font-size:15px}
+.sleepbar[hidden]{display:none}
+.sleepbar b{font-size:16px}
+.sleepbar .sp{flex:1}
 .iconbtn.active{background:#263040;border-color:var(--yellow);color:var(--yellow)}
 main{display:flex;flex-direction:column;gap:var(--gap);padding:var(--gap);max-width:1400px;margin:0 auto}
 .col{display:contents}
@@ -105,9 +109,15 @@ kbd{background:var(--card2);border:1px solid var(--line);border-radius:5px;paddi
   <span class="pill" id="statePill"><span class="dot"></span><span id="stateText">Pripájam…</span></span>
   <span class="spacer"></span>
   <span class="pill" id="udpPill" title="posledná UDP správa"><span class="dot"></span><span id="udpText">UDP</span></span>
+  <button class="iconbtn" id="sleepBtn" title="Zatvoriť aplikáciu – ovládanie beží ďalej ako služba" hidden>💤 Uspať</button>
   <button class="iconbtn" id="darkBtn" title="Zhasnúť / zapnúť displej telefónu">🌙 Displej</button>
   <button class="iconbtn" id="pinBtn" title="PIN">🔑</button>
 </header>
+<div class="sleepbar" id="sleepBar" hidden>
+  <b>📴 Aplikácia spí</b><span class="sp">Kamera je vypnutá, beží len služba diaľkového ovládania.</span>
+  <button class="iconbtn" id="wakeBtn">⏻ Prebudiť</button>
+  <button class="iconbtn" id="wakeRecBtn">● Prebudiť a nahrávať</button>
+</div>
 
 <main>
  <div class="col">
@@ -357,17 +367,24 @@ renderQuick({start:'START',stop:'STOP',mark:'MARK',clear:'CLEAR',reset:'RESET',v
 
 /* ---------- stav ---------- */
 let teamsKey = '';
+let wasSleeping = null;
 async function poll(){
   try{
     const r = await fetch('/status?'+q()); const s = await r.json();
     if(s.error){ $('stateText').textContent='Zadaj PIN'; $('statePill').className='pill off'; return }
     S = s;
-    $('statePill').className = 'pill ' + (s.recording ? 'rec' : 'ok');
+    const sleeping = !!s.sleeping;
+    if(wasSleeping === true && !sleeping){ toast('Aplikácia je prebudená'); setTimeout(()=>location.reload(), 1500) }
+    wasSleeping = sleeping;
+    $('sleepBar').hidden = !sleeping;
+    $('sleepBtn').hidden = sleeping || !s.service || !!s.recording;
+    $('darkBtn').hidden = sleeping;
+    $('statePill').className = 'pill ' + (s.recording ? 'rec' : sleeping ? 'off' : 'ok');
     $('stateText').textContent = s.recording ? 'NAHRÁVA ' + s.duration : s.state;
     $('recBtn').classList.toggle('on', !!s.recording);
     $('darkBtn').textContent = s.screenDark ? '☀ Zapnúť displej' : '🌙 Zhasnúť displej';
     $('darkBtn').classList.toggle('active', !!s.screenDark);
-    $('recLabel').textContent = s.recording ? 'Zastaviť' : 'Nahrávať';
+    $('recLabel').textContent = s.recording ? 'Zastaviť' : sleeping ? 'Prebudiť a nahrávať' : 'Nahrávať';
     $('dur').textContent = s.recording ? s.duration : (s.state || '');
     $('camName').textContent = s.camera ? '· ' + s.camera : '';
     $('iInfo').textContent = s.info || '–';
@@ -394,6 +411,11 @@ setInterval(poll, 1000); poll();
 
 /* ---------- displej telefónu ---------- */
 $('darkBtn').onclick = () => cmd('dark', S.screenDark ? 'off' : 'on');
+
+/* ---------- služba: prebudenie / uspanie aplikácie ---------- */
+$('wakeBtn').onclick = () => cmd('wake');
+$('wakeRecBtn').onclick = () => cmd('rec');
+$('sleepBtn').onclick = () => { if(confirm('Zatvoriť aplikáciu na telefóne? Kamera sa vypne, ovládanie z webu beží ďalej a aplikáciu odtiaľto znova prebudíš.')) cmd('sleep') };
 
 /* ---------- PIN ---------- */
 $('pinBtn').onclick = () => { $('pinIn').value = pin; $('pinDlg').showModal() };
